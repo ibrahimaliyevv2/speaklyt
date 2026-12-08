@@ -1,0 +1,124 @@
+# Speaklyt — full self-hosted stack.
+#
+#   cp .env.example .env        # then set AUTH_SECRET
+#   docker compose up -d --build
+#   docker compose exec ollama ollama pull qwen3:4b      # once (see docs/AI_MODELS.md)
+#
+# Open http://localhost:3000. The Whisper model downloads into the `models`
+# volume on the first transcription (or pre-download it; see docs/SETUP.md).
+#
+# GPU (NVIDIA): docker compose -f docker-compose.yml -f docker/compose.gpu.yml up -d
+
+name: speaklyt
+
+x-db-url: &db-url postgresql://speaklyt:${POSTGRES_PASSWORD:-speaklyt}@postgres:5432/speaklyt
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: speaklyt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-speaklyt}
+      POSTGRES_DB: speaklyt
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U speaklyt -d speaklyt"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama-data:/root/.ollama
+    # Models are NOT pulled automatically. Pull once:
+    #   docker compose exec ollama ollama pull ${OLLAMA_MODEL:-qwen3:4b}
+
+  # One-shot: applies database migrations, then exits.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: migrator
+    environment:
+      DATABASE_URL: *db-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: runner
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: *db-url
+      REDIS_URL: redis://redis:6379
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      AUDIO_STORAGE_PATH: /data/audio
+      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-524288000}
+      AI_WORKER_URL: http://ai-worker:8001
+    volumes:
+      - audio-data:/data/audio
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  ai-worker:
+    build:
+      context: apps/ai-worker
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *db-url
+      AUDIO_STORAGE_PATH: /data/audio
+      WORKER_HOST: 0.0.0.0
+      WORKER_PORT: 8001
+      WORKER_POLL_INTERVAL: ${WORKER_POLL_INTERVAL:-3}
+      WORKER_STALE_AFTER: ${WORKER_STALE_AFTER:-600}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
+      OLLAMA_NUM_CTX: ${OLLAMA_NUM_CTX:-8192}
+      STT_MODEL: ${STT_MODEL:-large-v3-turbo}
+      STT_MODEL_AZ: ${STT_MODEL_AZ:-}
+      STT_DEVICE: ${STT_DEVICE:-cpu}
+      STT_COMPUTE_TYPE: ${STT_COMPUTE_TYPE:-int8}
+      STT_BEAM_SIZE: ${STT_BEAM_SIZE:-5}
+      STT_CHUNK_SECONDS: ${STT_CHUNK_SECONDS:-1200}
+      STT_INITIAL_PROMPT_AZ: ${STT_INITIAL_PROMPT_AZ:-}
+      HF_HOME: /models
+    volumes:
+      - audio-data:/data/audio
+      - models:/models
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      ollama:
+        condition: service_started
+
+volumes:
+  postgres-data:
+  ollama-data:
+  audio-data:
+  models:

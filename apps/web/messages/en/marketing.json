@@ -1,0 +1,375 @@
+{
+  "marketing": {
+    "meta": {
+      "title": "Speaklyt — meeting intelligence that runs on your server",
+      "description": "Upload a meeting recording and get a transcript, summary, decisions, action items and sentiment, all processed on your own server with local Whisper and Ollama. Built for Azerbaijani, fluent in English, Turkish and Russian.",
+      "ogAlt": "Speaklyt meeting workspace"
+    },
+    "nav": {
+      "label": "Main",
+      "features": "Features",
+      "howItWorks": "How it works",
+      "languages": "Languages",
+      "privacy": "Privacy",
+      "faq": "FAQ",
+      "login": "Log in",
+      "cta": "Start analyzing",
+      "openMenu": "Open menu",
+      "menuTitle": "Menu",
+      "home": "Speaklyt home"
+    },
+    "hero": {
+      "eyebrow": "Self-hosted meeting intelligence",
+      "titleLead": "Every conversation has something worth",
+      "titleEmphasis": "remembering.",
+      "subtitle": "Turn your meetings into clear summaries, actionable insights, and decisions with AI-powered conversation intelligence.",
+      "primaryCta": "Start analyzing",
+      "secondaryCta": "Explore features",
+      "trust": "Runs on your server · Azerbaijani, English, Turkish, Russian"
+    },
+    "sample": {
+      "label": "Sample meeting",
+      "previewLabel": "Illustrative preview of a Speaklyt meeting, using a sample product-planning call",
+      "title": "Courier app · Q1 planning",
+      "duration": "41:30",
+      "current": "14:32",
+      "ready": "Ready",
+      "languages": "AZ · EN",
+      "play": "Play",
+      "playerValue": "14:32 of 41:30",
+      "searchQuery": "oflayn",
+      "searchCount": "1 of 3",
+      "transcript": {
+        "s1": "Əgər <mark>oflayn</mark> rejimi yanvar buraxılışına salsaq, testə cəmi bir həftə qalır.",
+        "s2": "Then let's move the release to February 3rd and keep the scope as it is.",
+        "s3": "Razıyam. Sinxronizasiya xətalarını bağlamaq üçün bizə iki sprint lazımdır.",
+        "s4": "Onda buraxılış 3 fevrala keçir. Anna, yeni ekranların maketlərini cüməyə hazırlaya bilərsən?",
+        "s5": "Sure, I'll share the mockups on Friday."
+      },
+      "quote1": "Onda buraxılış 3 fevrala keçir.",
+      "quote2": "Sinxronizasiya xətalarını bağlamaq üçün bizə iki sprint lazımdır.",
+      "quoteDecision": "Then let's move the release to February 3rd and keep the scope as it is.",
+      "summaryTitle": "Summary",
+      "decisionTitle": "Decision",
+      "actionsTitle": "Action items",
+      "suggestionsTitle": "Suggestions",
+      "fact1": "The offline-mode release moves from January to February 3.",
+      "fact2": "Engineering needs two sprints to fix sync errors before launch.",
+      "decision": "Keep the current scope and ship on February 3.",
+      "action1": "Share mockups for the new offline screens",
+      "action1Owner": "Anna",
+      "action1Due": "Fri",
+      "action2": "Update the release calendar",
+      "action2Owner": "Leyla",
+      "action3": "Plan two sprints for sync fixes",
+      "action3Owner": "Ruslan",
+      "action3Due": "Dec 2",
+      "done": "Done",
+      "open": "Open",
+      "suggestionLabel": "Suggestion",
+      "suggestion": "Tell the support team about the new date before customers start asking about offline mode.",
+      "jumpTo": "Jump to {time}",
+      "footnote": "Generated on your server. Check important details against the transcript.",
+      "mobileActionsTitle": "Your action items"
+    },
+    "workspace": {
+      "eyebrow": "The meeting workspace",
+      "title": "One recording. Everything you need from it.",
+      "body": "Each meeting opens as a workspace: the overview for people who missed it, the transcript for people who need the exact words, and the insights and tasks for whoever has to act.",
+      "tabsLabel": "Meeting workspace views",
+      "tabs": {
+        "overview": "Overview",
+        "transcript": "Transcript",
+        "insights": "AI Insights",
+        "actions": "Action Items"
+      },
+      "overview": {
+        "summaryTitle": "Summary",
+        "summary": "The team agreed to move the courier app's offline mode to February 3 instead of squeezing it into the January release. Engineering will spend two sprints on sync errors, and design will share the new offline screens on Friday.",
+        "detailsTitle": "Details",
+        "duration": "Duration",
+        "languages": "Spoken languages",
+        "languagesValue": "Azerbaijani, English",
+        "summaryLanguage": "Summary language",
+        "summaryLanguageValue": "English",
+        "model": "Models",
+        "modelValue": "Whisper large-v3-turbo · qwen3",
+        "topicsTitle": "Topics",
+        "topics": {
+          "t1": "Offline mode",
+          "t2": "Release date",
+          "t3": "Sync errors",
+          "t4": "Design handoff"
+        }
+      },
+      "transcript": {
+        "searchLabel": "Search transcript",
+        "exports": "Export",
+        "s6": "Köhnə Android cihazlarda test məsələsini də unutmayaq.",
+        "s7": "Good point. We haven't decided who owns that yet."
+      },
+      "insights": {
+        "sentimentTitle": "Sentiment",
+        "sentimentStart": "Start",
+        "sentimentEnd": "End",
+        "mixed": "Mixed",
+        "neutral": "Neutral",
+        "positive": "Positive",
+        "sentimentSummary": "Tense around the January deadline, positive once the new date was agreed.",
+        "questionsTitle": "Unanswered questions",
+        "question1": "Who will test offline mode on older Android devices?",
+        "topicsTitle": "Key moments",
+        "moment1": "Release date moved",
+        "moment2": "Sync errors scoped",
+        "moment3": "Design handoff agreed"
+      },
+      "actions": {
+        "summary": "3 action items · 1 done"
+      }
+    },
+    "how": {
+      "eyebrow": "How it works",
+      "title": "From recording to next steps, on your own hardware.",
+      "steps": {
+        "upload": {
+          "title": "Upload",
+          "body": "Drop in an MP3, WAV, M4A or WEBM recording and pick the meeting language, or let Speaklyt detect it.",
+          "fileName": "q1-planning.m4a",
+          "fileMeta": "38.2 MB · 41:30",
+          "progress": "Uploading · 72%"
+        },
+        "transcribe": {
+          "title": "Transcribe locally",
+          "body": "The worker prepares the audio and runs faster-whisper on your server, segment by segment, with timestamps.",
+          "stage1": "Preparing audio",
+          "stage2": "Transcribing · 62%"
+        },
+        "analyze": {
+          "title": "Analyze",
+          "body": "A local model in Ollama reads the transcript in chunks and extracts the summary, decisions, action items and sentiment.",
+          "stage3": "Analyzing",
+          "stage4": "Generating insights"
+        },
+        "act": {
+          "title": "Act",
+          "body": "Check each insight against its quote, tick off action items, and export the meeting as TXT, PDF or JSON.",
+          "item1": "Send revised timeline to support",
+          "item2": "Book device testing"
+        }
+      },
+      "stepLabel": "Step {n}"
+    },
+    "features": {
+      "eyebrow": "Features",
+      "title": "Insights you can check, not just trust.",
+      "evidence": {
+        "title": "Decisions with their receipts",
+        "body": "Every summary point, decision and action item links to the moment it came from. One click takes you to the quote in the transcript, so you can confirm it before you repeat it in an email.",
+        "point1": "Quotes keep their original language",
+        "point2": "Timestamps jump straight to the transcript",
+        "point3": "Nothing is shown as a fact without evidence",
+        "fact": "The pilot starts with the Baku warehouses in March; Ganja follows once the routing is stable.",
+        "quote": "Pilotu martda Bakı anbarlarında başlayırıq, Gəncə isə marşrutlar stabil olandan sonra qoşulacaq.",
+        "caption": "Decision"
+      },
+      "sales": {
+        "title": "Sales insights for every call",
+        "body": "Turn on sales analysis and Speaklyt pulls out objections, purchase intent, pricing concerns and the questions nobody answered, each with the quote behind it.",
+        "panelTitle": "Sales insights",
+        "objections": "Objections",
+        "objection": "Worried that onboarding 40 couriers will take more than a month.",
+        "objectionQuote": "Qırx kuryeri bir aya öyrətmək bizim üçün real deyil.",
+        "intent": "Purchase intent",
+        "intentValue": "Moderate",
+        "intentNote": "Asked for a contract draft after the pilot.",
+        "intentQuote": "Pilotdan sonra müqavilə layihəsini göndərin, baxaq.",
+        "pricing": "Pricing concerns",
+        "pricingValue": "Per-seat price for seasonal staff",
+        "unanswered": "Unanswered questions",
+        "unansweredValue": "Can reports be shared with the regional managers?",
+        "suggestionLabel": "Suggestion",
+        "suggestion": "Follow up with a two-week onboarding plan for the pilot group and answer the reporting question in writing.",
+        "pricingQuote": "Mövsümi işçilər üçün də tam qiymət ödəməliyik?",
+        "unansweredQuote": "Hesabatları regional menecerlərlə paylaşmaq mümkündürmü?",
+        "callTitle": "Sample sales call · Logistics pilot"
+      },
+      "list": {
+        "summaries": {
+          "title": "Summaries in the language you read",
+          "body": "Choose the summary language separately from the meeting language."
+        },
+        "search": {
+          "title": "Search every transcript",
+          "body": "Find the exact sentence, with every match highlighted in place."
+        },
+        "actions": {
+          "title": "Action items with owners",
+          "body": "Owners and due dates are pulled from what people actually said."
+        },
+        "sentiment": {
+          "title": "Sentiment across the meeting",
+          "body": "See where a conversation turned tense or positive, and why."
+        },
+        "suggestions": {
+          "title": "Follow-ups, clearly labelled",
+          "body": "Suggested next steps are marked as suggestions, never mixed with facts."
+        },
+        "exports": {
+          "title": "Export to TXT, PDF or JSON",
+          "body": "Share a clean document or feed the data into your own tools."
+        }
+      }
+    },
+    "languages": {
+      "eyebrow": "Languages",
+      "title": "Built for Azerbaijani. Fluent in four.",
+      "body": "Speaklyt was tuned for Azerbaijani first, including meetings that switch between Azerbaijani, Russian and English mid-sentence.",
+      "tablistLabel": "Sample transcript language",
+      "sampleCaption": "Sample transcript line",
+      "speaker": "Product sync",
+      "timestamp": "08:14",
+      "names": {
+        "az": "Azərbaycanca",
+        "en": "English",
+        "tr": "Türkçe",
+        "ru": "Русский"
+      },
+      "samples": {
+        "az": "Müştərilərimiz əsasən çatdırılma müddətindən narazıdır. Gələn həftə İsmayılla birlikdə yeni qrafiki təsdiqləyək.",
+        "en": "Most of the feedback is about delivery times. Let's confirm the new schedule with Ismayil next week.",
+        "tr": "Geri bildirimlerin çoğu teslimat süreleriyle ilgili. Yeni takvimi gelecek hafta İsmail ile onaylayalım.",
+        "ru": "Большинство отзывов касается сроков доставки. Давайте утвердим новый график с Исмаилом на следующей неделе."
+      },
+      "points": {
+        "detect": {
+          "title": "Pick the language or let it detect",
+          "body": "Choose the meeting language when you upload, or leave it on auto-detect and Speaklyt identifies it from the first seconds of speech."
+        },
+        "summary": {
+          "title": "Summaries in a different language",
+          "body": "A meeting held in Azerbaijani can be summarized in English for a colleague abroad, or the other way round."
+        },
+        "quality": {
+          "title": "Honest about accuracy",
+          "body": "Transcript quality depends on the Whisper model your server runs and on the recording itself. Operators can add a dedicated Azerbaijani model for better results."
+        }
+      }
+    },
+    "useCases": {
+      "eyebrow": "Use cases",
+      "title": "For people whose work happens in conversations.",
+      "columns": {
+        "who": "Who",
+        "problem": "The problem",
+        "gives": "What Speaklyt gives you"
+      },
+      "rows": {
+        "teams": {
+          "role": "Teams",
+          "problem": "Decisions made in a call get lost by the next sprint, and the person who missed it has to ask around.",
+          "gives": "A summary with decisions and owners that anyone can read in two minutes, with the quotes to back it up."
+        },
+        "consultants": {
+          "role": "Consultants",
+          "problem": "Client calls are billable, but writing them up afterwards is not.",
+          "gives": "Meeting notes and next steps ready to export as PDF, without sending client audio to a third party."
+        },
+        "sales": {
+          "role": "Sales",
+          "problem": "Objections and pricing questions live in reps' heads instead of the pipeline.",
+          "gives": "Objections, purchase intent and unanswered questions pulled from every call, plus a suggested follow-up."
+        },
+        "research": {
+          "role": "Research & interviews",
+          "problem": "Hours of interviews in several languages are slow to transcribe and slower to search.",
+          "gives": "Timestamped transcripts you can search across interviews, with exports for your own analysis."
+        }
+      }
+    },
+    "privacy": {
+      "eyebrow": "Privacy and local AI",
+      "title": "Your recordings stay on infrastructure you control.",
+      "body": "Speaklyt is self-hosted. Transcription and analysis run on your own server with open models, so there is no paid AI API in the loop and no per-minute bill.",
+      "caveat": "Privacy depends on how Speaklyt is deployed. If an operator points it at an external model endpoint or remote storage, your data goes wherever they configure.",
+      "specLabel": "How your data is processed",
+      "specs": {
+        "transcription": {
+          "label": "Transcription",
+          "value": "faster-whisper, running on your server"
+        },
+        "analysis": {
+          "label": "Analysis",
+          "value": "Local LLM through Ollama"
+        },
+        "storage": {
+          "label": "Storage",
+          "value": "Your PostgreSQL and your disk"
+        },
+        "apis": {
+          "label": "Paid AI APIs",
+          "value": "None required"
+        },
+        "deletion": {
+          "label": "Deletion",
+          "value": "Deleting a meeting removes its audio, transcript and insights"
+        }
+      }
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "title": "Questions, answered plainly.",
+      "contact": "Still have questions? Ask the person who runs Speaklyt for your team, or read the project documentation.",
+      "items": {
+        "azerbaijani": {
+          "q": "How accurate is the Azerbaijani transcription?",
+          "a": "Good on clear recordings, and it improves with a stronger model. Speaklyt uses Whisper large-v3-turbo by default, and operators can add a model fine-tuned for Azerbaijani. Background noise, cross-talk and phone-quality audio lower accuracy in any language."
+        },
+        "hardware": {
+          "q": "What hardware do I need?",
+          "a": "Speaklyt runs on a CPU-only server, just more slowly: an hour-long meeting can take a while to transcribe. For long recordings or many users, a GPU is strongly recommended. The analysis model runs in Ollama, so it needs enough memory for the model you choose."
+        },
+        "formats": {
+          "q": "Which audio formats can I upload?",
+          "a": "MP3, WAV, M4A and WEBM. The server checks the file itself, not only its extension. The maximum upload size is set by your operator."
+        },
+        "speakers": {
+          "q": "Does Speaklyt tell speakers apart?",
+          "a": "Not yet. Transcripts are split into timestamped segments, but there is no speaker diarization, so lines are not labelled with who said them. Names mentioned in the conversation, such as an action item's owner, are still picked up."
+        },
+        "retention": {
+          "q": "How do I delete my data?",
+          "a": "Deleting a meeting removes its audio, transcript and insights from the server. You can also set a retention period so older meetings are deleted automatically, or delete your account entirely."
+        },
+        "exports": {
+          "q": "Can I export meetings?",
+          "a": "Yes. Each meeting exports as plain text, a formatted PDF, or JSON with the transcript segments and structured insights."
+        },
+        "cloud": {
+          "q": "Does any data go to an external AI service?",
+          "a": "Not in the standard setup: Whisper and Ollama run next to Speaklyt on your own infrastructure. Your operator controls the configuration, so if they connect an external service, that changes."
+        },
+        "languages": {
+          "q": "Can a meeting mix languages?",
+          "a": "Yes. Meetings that switch between Azerbaijani, Russian and English are common, and Whisper handles code-switching reasonably well. Picking the main language manually usually gives better results than auto-detect for mixed meetings."
+        }
+      }
+    },
+    "finalCta": {
+      "title": "Make your next meeting the clearest one yet.",
+      "body": "Create an account, upload a recording, and read the summary while the coffee is still warm.",
+      "cta": "Start analyzing"
+    },
+    "footer": {
+      "tagline": "Self-hosted meeting intelligence. Transcripts, summaries and decisions, processed on your own server.",
+      "product": "Product",
+      "resources": "Learn more",
+      "account": "Account",
+      "workspace": "Meeting workspace",
+      "useCases": "Use cases",
+      "register": "Create account",
+      "login": "Log in",
+      "copyright": "© {year} Speaklyt",
+      "language": "Language"
+    }
+  }
+}

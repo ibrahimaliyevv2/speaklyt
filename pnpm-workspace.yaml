@@ -1,0 +1,15 @@
+packages:
+  - apps/web
+  - packages/*
+
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - prisma
+  - "@node-rs/argon2"
+  - embedded-postgres
+  - "@embedded-postgres/windows-x64"
+  - "@embedded-postgres/linux-x64"
+  - sharp
+  - unrs-resolver
+  - esbuild

@@ -1,0 +1,13 @@
+.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+models/
+eval/data/
+eval/results/
+tests/
+.env
+.env.*
+Dockerfile
+.dockerignore

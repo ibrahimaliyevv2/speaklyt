@@ -1,0 +1,348 @@
+// Speaklyt database schema.
+//
+// Conventions
+// - Table and column names are snake_case (via @@map / @map) because the
+//   Python AI worker reads and writes several of these tables with raw SQL.
+//   Renaming a mapped column is a breaking change for apps/ai-worker.
+// - IDs are text. Prisma generates cuid()s; the worker generates uuid4 hex
+//   strings for rows it inserts. Never rely on ID format.
+// - `updated_at` has a DB default so worker inserts work; the worker must set
+//   it explicitly on UPDATE (Prisma's @updatedAt is client-side only).
+// - JSON columns are used only for data that is always read/written as a whole
+//   (transcript segments, AI analysis sections, job payloads).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Identity ────────────────────────────────────────────────────────────────
+
+enum UiLocale {
+  en
+  az
+
+  @@map("ui_locale")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique // stored lowercased
+  passwordHash String   @map("password_hash")
+  avatarUrl    String?  @map("avatar_url")
+  locale       UiLocale @default(en) // interface language
+
+  // Processing preferences
+  // "auto" | "az" | "en" | "tr" | "ru"
+  defaultTranscriptionLanguage String  @default("auto") @map("default_transcription_language")
+  // "same" (= transcript language) | "az" | "en" | "tr" | "ru"
+  defaultSummaryLanguage       String  @default("same") @map("default_summary_language")
+  autoAnalyze                  Boolean @default(true) @map("auto_analyze")
+  // Data retention: null = keep forever. Applies to meetings the user created.
+  retentionDays                Int?    @map("retention_days")
+  // Remove the stored audio file once transcription succeeds.
+  deleteAudioAfterProcessing   Boolean @default(false) @map("delete_audio_after_processing")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  sessions         Session[]
+  ownedWorkspaces  Workspace[]       @relation("WorkspaceOwner")
+  memberships      WorkspaceMember[]
+  meetings         Meeting[]
+  createdActions   ActionItem[]      @relation("ActionItemCreatedBy")
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  // SHA-256 of the random session token; the raw token only lives in the cookie.
+  tokenHash  String   @unique @map("token_hash")
+  expiresAt  DateTime @map("expires_at")
+  lastUsedAt DateTime @default(now()) @map("last_used_at")
+  userAgent  String?  @map("user_agent")
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// ─── Workspaces ──────────────────────────────────────────────────────────────
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+
+  @@map("workspace_role")
+}
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  ownerId   String   @map("owner_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  owner       User              @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members     WorkspaceMember[]
+  meetings    Meeting[]
+  actionItems ActionItem[]
+
+  @@index([ownerId])
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id          String        @id @default(cuid())
+  workspaceId String        @map("workspace_id")
+  userId      String        @map("user_id")
+  role        WorkspaceRole @default(MEMBER)
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@map("workspace_members")
+}
+
+// ─── Meetings ────────────────────────────────────────────────────────────────
+
+enum MeetingStatus {
+  QUEUED      // uploaded, waiting for a worker
+  PROCESSING  // a job is running (see processing_stage)
+  COMPLETED   // transcript (and analysis, if enabled) available
+  FAILED      // last job failed; see error_message; can be retried
+  CANCELLED   // user cancelled processing; can be retried
+
+  @@map("meeting_status")
+}
+
+// Real pipeline stages written by the worker. "Uploading" is client-side only.
+enum ProcessingStage {
+  QUEUED
+  PREPARING_AUDIO
+  TRANSCRIBING
+  ANALYZING           // LLM pass 1: summary, key points, decisions, action items
+  GENERATING_INSIGHTS // LLM pass 2: sentiment, sales insights, follow-ups
+  COMPLETED
+
+  @@map("processing_stage")
+}
+
+model Meeting {
+  id          String  @id @default(cuid())
+  workspaceId String  @map("workspace_id")
+  userId      String  @map("user_id") // creator
+  title       String
+  description String?
+
+  originalFileName String  @map("original_file_name")
+  // Storage key relative to AUDIO_STORAGE_PATH (e.g. "<workspaceId>/<meetingId>.m4a").
+  // Null once the audio has been deleted (retention / delete-after-processing).
+  audioFilePath    String? @map("audio_file_path")
+  audioMimeType    String  @map("audio_mime_type")
+  audioDuration    Float?  @map("audio_duration") // seconds, set by the worker
+  fileSize         Int     @map("file_size") // bytes
+
+  // Requested transcription language: "auto" | "az" | "en" | "tr" | "ru"
+  language         String  @default("auto")
+  // Language reported by the STT model (ISO 639-1), set after transcription.
+  detectedLanguage String? @map("detected_language")
+  // Output language for AI analysis: "same" | "az" | "en" | "tr" | "ru"
+  summaryLanguage  String  @default("same") @map("summary_language")
+
+  status             MeetingStatus    @default(QUEUED)
+  processingStage    ProcessingStage? @default(QUEUED) @map("processing_stage")
+  processingProgress Int              @default(0) @map("processing_progress") // 0-100 within current stage
+  errorMessage       String?          @map("error_message") // user-safe English message
+  errorCode          String?          @map("error_code") // stable code (PROCESSING_ERROR_CODES) for localized UI text
+
+  processedAt DateTime? @map("processed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transcript  Transcript?
+  analysis    MeetingAnalysis?
+  actionItems ActionItem[]
+  jobs        ProcessingJob[]
+
+  @@index([workspaceId, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status])
+  @@map("meetings")
+}
+
+model Transcript {
+  id        String @id @default(cuid())
+  meetingId String @unique @map("meeting_id")
+  fullText  String @map("full_text")
+  // TranscriptSegment[]: [{ id: number, start: number, end: number, text: string,
+  //   speaker: string | null, avgLogprob?: number, noSpeechProb?: number }]
+  // speaker is null unless a diarization model is configured.
+  segments  Json
+  language  String // ISO 639-1 actually used/detected
+  // { model, device, computeType, durationSeconds, processingSeconds,
+  //   languageProbability, chunks, vad, workerVersion }
+  processingMetadata Json @map("processing_metadata")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@map("transcripts")
+}
+
+// Structured AI output. Shapes of the JSON columns are defined by the zod
+// schemas in packages/shared/src/analysis.ts and mirrored by the worker's
+// pydantic models (apps/ai-worker/speaklyt_worker/analysis/schema.py).
+model MeetingAnalysis {
+  id             String @id @default(cuid())
+  meetingId      String @unique @map("meeting_id")
+  outputLanguage String @map("output_language") // ISO 639-1
+
+  executiveSummary    String? @map("executive_summary")
+  detailedSummary     Json    @map("detailed_summary") // DetailedSummarySection[]
+  keyPoints           Json    @map("key_points") // KeyPoint[]
+  decisions           Json // Decision[]
+  sentiment           Json? // Sentiment | null
+  // Customer objections live inside sales_insights; this column is a
+  // denormalized copy for cross-meeting queries/exports. Objection[]
+  objections          Json
+  salesInsights       Json?   @map("sales_insights") // SalesInsights | null (null = not a sales conversation)
+  followUpSuggestions Json    @map("follow_up_suggestions") // FollowUpSuggestion[] (always AI suggestions)
+
+  // { model, promptVersion, chunks, durationMs, transcriptChars }
+  generationMetadata Json @map("generation_metadata")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@map("meeting_analyses")
+}
+
+// ─── Action items ────────────────────────────────────────────────────────────
+
+enum ActionItemStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+
+  @@map("action_item_status")
+}
+
+enum ActionItemSource {
+  AI     // extracted by the worker from the transcript
+  MANUAL // created by a user
+
+  @@map("action_item_source")
+}
+
+model ActionItem {
+  id          String           @id @default(cuid())
+  meetingId   String           @map("meeting_id")
+  workspaceId String           @map("workspace_id") // denormalized for workspace-wide lists
+  title       String
+  description String?
+  // Free text as said in the meeting. Only set by AI when the transcript names
+  // an owner explicitly; never inferred.
+  assignee    String?
+  dueDate     DateTime?        @map("due_date")
+  // Original deadline phrase from the transcript, e.g. "next Friday".
+  dueDateText String?          @map("due_date_text")
+  status      ActionItemStatus @default(OPEN)
+  source      ActionItemSource @default(MANUAL)
+  // Verbatim transcript quote supporting an AI-extracted item.
+  evidence    String?
+  // Start time (seconds) of the supporting transcript segment, if known.
+  evidenceTimestamp Float? @map("evidence_timestamp")
+  // True once a user edits an AI item; re-analysis keeps user-modified items.
+  userModified Boolean @default(false) @map("user_modified")
+  createdById  String? @map("created_by_id")
+
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  meeting   Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy User?     @relation("ActionItemCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, status, createdAt(sort: Desc)])
+  @@index([meetingId])
+  @@map("action_items")
+}
+
+// ─── Processing queue ────────────────────────────────────────────────────────
+// Postgres is the durable job queue. Workers claim jobs with
+//   SELECT ... WHERE status = 'PENDING' AND run_after <= now()
+//   ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1
+// See docs/ARCHITECTURE.md → "Job protocol".
+
+enum JobType {
+  TRANSCRIPTION // decode audio + STT; on success enqueues ANALYSIS if requested
+  ANALYSIS      // LLM analysis of an existing transcript
+
+  @@map("job_type")
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+
+  @@map("job_status")
+}
+
+model ProcessingJob {
+  id        String    @id @default(cuid())
+  meetingId String    @map("meeting_id")
+  jobType   JobType   @map("job_type")
+  status    JobStatus @default(PENDING)
+  progress  Int       @default(0) // 0-100
+  stage     ProcessingStage?
+  // TRANSCRIPTION: { language: "auto"|"az"|..., analyze: boolean, summaryLanguage: string }
+  // ANALYSIS:      { summaryLanguage: string }
+  payload   Json      @default("{}")
+
+  attempts        Int     @default(0)
+  maxAttempts     Int     @default(3) @map("max_attempts")
+  cancelRequested Boolean @default(false) @map("cancel_requested")
+  errorMessage    String? @map("error_message") // user-safe English message
+  errorCode       String? @map("error_code") // stable code (PROCESSING_ERROR_CODES)
+  errorDetail     String? @map("error_detail") // internal, never sent to clients
+
+  workerId    String?   @map("worker_id")
+  runAfter    DateTime  @default(now()) @map("run_after")
+  heartbeatAt DateTime? @map("heartbeat_at")
+  startedAt   DateTime? @map("started_at")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([status, runAfter, createdAt])
+  @@index([meetingId, createdAt(sort: Desc)])
+  @@map("processing_jobs")
+}

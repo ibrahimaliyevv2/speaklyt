@@ -1,0 +1,56 @@
+[project]
+name = "speaklyt-worker"
+version = "0.1.0"
+description = "Speaklyt AI worker: self-hosted transcription (faster-whisper) and meeting analysis (Ollama)."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = { text = "Proprietary" }
+dependencies = [
+    "faster-whisper>=1.1.0",
+    "av>=11",
+    "numpy>=1.26",
+    "psycopg[binary]>=3.2",
+    "pydantic>=2.7",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+# HF Transformers -> CTranslate2 conversion of Whisper fine-tunes (large: pulls torch).
+# Install only on a machine with disk space: `uv sync --extra convert`.
+convert = [
+    "ctranslate2>=4.4",
+    "transformers[torch]>=4.44",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+speaklyt-worker = "speaklyt_worker.main:main"
+speaklyt-eval = "speaklyt_worker.eval.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["speaklyt_worker"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: downloads a real model / audio and runs real inference (deselect with -m 'not slow')",
+    "integration: requires SPEAKLYT_TEST_DATABASE_URL pointing at a migrated Postgres",
+]
+addopts = "-m 'not slow'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "E501"]
